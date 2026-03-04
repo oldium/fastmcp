@@ -160,6 +160,8 @@ class TransportMixin:
         show_banner: bool = True,
         log_level: str | None = None,
         stateless: bool = False,
+        stdin: anyio.AsyncFile[str] | None = None,
+        stdout: anyio.AsyncFile[str] | None = None,
     ) -> None:
         """Run the server using stdio transport.
 
@@ -167,6 +169,8 @@ class TransportMixin:
             show_banner: Whether to display the server banner
             log_level: Log level for the server
             stateless: Whether to run in stateless mode (no session initialization)
+            stdin: Custom async file to use as stdin instead of sys.stdin.
+            stdout: Custom async file to use as stdout instead of sys.stdout.
         """
         from fastmcp.server.context import reset_transport, set_transport
 
@@ -178,7 +182,10 @@ class TransportMixin:
         try:
             with temporary_log_level(log_level):
                 async with self._lifespan_manager():
-                    async with stdio_server() as (read_stream, write_stream):
+                    async with stdio_server(stdin=stdin, stdout=stdout) as (
+                        read_stream,
+                        write_stream,
+                    ):
                         mode = " (stateless)" if stateless else ""
                         logger.info(
                             f"Starting MCP server {self.name!r} with transport 'stdio'{mode}"
